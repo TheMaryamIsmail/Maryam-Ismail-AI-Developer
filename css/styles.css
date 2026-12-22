@@ -1,0 +1,224 @@
+:root {
+      --bg-obsidian: #09090B;
+      --bg-carbon: #18181B;
+      --text-crisp: #FAFAFA;
+      --accent-lime: #A3E635;
+      --border-zinc: #3F3F46;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--text-crisp);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 72% 48%, rgba(163, 230, 53, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(163, 230, 53, 0.04) 0%, transparent 40%),
+        radial-gradient(ellipse at center, transparent 42%, rgba(9, 9, 11, 0.88) 100%);
+    }
+
+    /* Glass Carbon Surface */
+    .carbon-panel {
+      background: rgba(24, 24, 27, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(63, 63, 70, 0.85);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .carbon-card {
+      background: rgba(24, 24, 27, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid #3F3F46;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.28s ease,
+                  background-color 0.25s ease;
+    }
+
+    .carbon-card:hover {
+      border-color: rgba(163, 230, 53, 0.75);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(163, 230, 53, 0.14);
+      background: rgba(24, 24, 27, 0.92);
+    }
+
+    /* Slide Presentation Stage */
+    .deck-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5.25rem 1.25rem 6rem 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transform: translate3d(0, 42px, 0) scale(0.96);
+      filter: blur(8px);
+      transition:
+        opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0.65s;
+    }
+
+    .slide.exit-prev {
+      transform: translate3d(-64px, 0, 0) scale(0.95);
+    }
+
+    .slide.exit-next {
+      transform: translate3d(64px, 0, 0) scale(0.95);
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0px);
+    }
+
+    /* Staggered child reveals inside active slide */
+    .slide .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slide.active .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .slide.active .delay-1 { transition-delay: 0.08s; }
+    .slide.active .delay-2 { transition-delay: 0.16s; }
+    .slide.active .delay-3 { transition-delay: 0.24s; }
+    .slide.active .delay-4 { transition-delay: 0.32s; }
+    .slide.active .delay-5 { transition-delay: 0.40s; }
+
+    .slide-scroll-area {
+      width: 100%;
+      max-width: 1200px;
+      max-height: calc(100vh - 11.5rem);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #3F3F46 transparent;
+      padding: 0.25rem;
+    }
+
+    .slide-scroll-area::-webkit-scrollbar {
+      width: 5px;
+    }
+    .slide-scroll-area::-webkit-scrollbar-thumb {
+      background: #3F3F46;
+      border-radius: 999px;
+    }
+
+    /* Electric Lime Pulse */
+    @keyframes pulseLime {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(163, 230, 53, 0); }
+    }
+    .pulse-dot {
+      animation: pulseLime 2.2s infinite;
+    }
+
+    /* Lime button glow */
+    .btn-lime {
+      background: #A3E635;
+      color: #09090B;
+      font-weight: 700;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+    }
+    .btn-lime:hover {
+      background: #B8F255;
+      box-shadow: 0 0 28px rgba(163, 230, 53, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-lime:active {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    /* Autoplay bar */
+    @keyframes autoProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .autoplay-bar.running {
+      animation: autoProgress 7s linear infinite;
+    }
+
+    /* 3D tilt container */
+    .tilt-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* Subtle noise scanline texture */
+    .scan-grid {
+      background-image:
+        linear-gradient(to right, rgba(63, 63, 70, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(63, 63, 70, 0.14) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Keyboard key cap */
+    .kbd-cap {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #3F3F46;
+      background: rgba(9, 9, 11, 0.8);
+      color: #A1A1AA;
+    }
+
+    /* Active pill */
+    .pill-active {
+      background: #A3E635 !important;
+      color: #09090B !important;
+      border-color: #A3E635 !important;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .slide {
+        padding: 4.5rem 0.9rem 5.4rem 0.9rem;
+      }
+      .slide-scroll-area {
+        max-height: calc(100vh - 10rem);
+      }
+    }

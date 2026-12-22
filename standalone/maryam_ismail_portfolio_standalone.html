@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maryam Ismail — AI Developer &amp; Engineer | 3D Interactive Portfolio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#09090B',
+            carbon: '#18181B',
+            crisp: '#FAFAFA',
+            lime: {
+              electric: '#A3E635',
+              dim: '#84CC16',
+              glow: 'rgba(163, 230, 53, 0.16)'
+            },
+            zincmuted: '#3F3F46'
+          },
+          fontFamily: {
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #09090B;
+      --bg-carbon: #18181B;
+      --text-crisp: #FAFAFA;
+      --accent-lime: #A3E635;
+      --border-zinc: #3F3F46;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--text-crisp);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 72% 48%, rgba(163, 230, 53, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(163, 230, 53, 0.04) 0%, transparent 40%),
+        radial-gradient(ellipse at center, transparent 42%, rgba(9, 9, 11, 0.88) 100%);
+    }
+
+    /* Glass Carbon Surface */
+    .carbon-panel {
+      background: rgba(24, 24, 27, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(63, 63, 70, 0.85);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .carbon-card {
+      background: rgba(24, 24, 27, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid #3F3F46;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.28s ease,
+                  background-color 0.25s ease;
+    }
+
+    .carbon-card:hover {
+      border-color: rgba(163, 230, 53, 0.75);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(163, 230, 53, 0.14);
+      background: rgba(24, 24, 27, 0.92);
+    }
+
+    /* Slide Presentation Stage */
+    .deck-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5.25rem 1.25rem 6rem 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transform: translate3d(0, 42px, 0) scale(0.96);
+      filter: blur(8px);
+      transition:
+        opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0.65s;
+    }
+
+    .slide.exit-prev {
+      transform: translate3d(-64px, 0, 0) scale(0.95);
+    }
+
+    .slide.exit-next {
+      transform: translate3d(64px, 0, 0) scale(0.95);
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0px);
+    }
+
+    /* Staggered child reveals inside active slide */
+    .slide .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slide.active .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .slide.active .delay-1 { transition-delay: 0.08s; }
+    .slide.active .delay-2 { transition-delay: 0.16s; }
+    .slide.active .delay-3 { transition-delay: 0.24s; }
+    .slide.active .delay-4 { transition-delay: 0.32s; }
+    .slide.active .delay-5 { transition-delay: 0.40s; }
+
+    .slide-scroll-area {
+      width: 100%;
+      max-width: 1200px;
+      max-height: calc(100vh - 11.5rem);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #3F3F46 transparent;
+      padding: 0.25rem;
+    }
+
+    .slide-scroll-area::-webkit-scrollbar {
+      width: 5px;
+    }
+    .slide-scroll-area::-webkit-scrollbar-thumb {
+      background: #3F3F46;
+      border-radius: 999px;
+    }
+
+    /* Electric Lime Pulse */
+    @keyframes pulseLime {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(163, 230, 53, 0); }
+    }
+    .pulse-dot {
+      animation: pulseLime 2.2s infinite;
+    }
+
+    /* Lime button glow */
+    .btn-lime {
+      background: #A3E635;
+      color: #09090B;
+      font-weight: 700;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+    }
+    .btn-lime:hover {
+      background: #B8F255;
+      box-shadow: 0 0 28px rgba(163, 230, 53, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-lime:active {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    /* Autoplay bar */
+    @keyframes autoProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .autoplay-bar.running {
+      animation: autoProgress 7s linear infinite;
+    }
+
+    /* 3D tilt container */
+    .tilt-card {
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* Subtle noise scanline texture */
+    .scan-grid {
+      background-image:
+        linear-gradient(to right, rgba(63, 63, 70, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(63, 63, 70, 0.14) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Keyboard key cap */
+    .kbd-cap {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #3F3F46;
+      background: rgba(9, 9, 11, 0.8);
+      color: #A1A1AA;
+    }
+
+    /* Active pill */
+    .pill-active {
+      background: #A3E635 !important;
+      color: #09090B !important;
+      border-color: #A3E635 !important;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .slide {
+        padding: 4.5rem 0.9rem 5.4rem 0.9rem;
+      }
+      .slide-scroll-area {
+        max-height: calc(100vh - 10rem);
+      }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-crisp antialiased selection:bg-[#A3E635] selection:text-[#09090B]">
+
+  <!-- Three.js 3D Stage -->
+  <canvas id="webgl-canvas"></canvas>
+  <div class="vignette-overlay"></div>
+
+  <!-- Top Presentation Chrome -->
+  <header class="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 sm:px-8 py-4 pointer-events-none">
+    <button id="brandHomeBtn" class="pointer-events-auto flex items-center gap-2.5 group focus:outline-none" aria-label="Go to opening slide">
+      <div class="w-9 h-9 rounded-lg bg-[#18181B]/90 border border-[#3F3F46] group-hover:border-[#A3E635] transition-colors flex items-center justify-center shadow-lg">
+        <span class="font-display font-bold text-sm tracking-tight text-[#FAFAFA]">M<span class="text-[#A3E635]">I</span>.</span>
+      </div>
+      <div class="hidden sm:flex flex-col text-left leading-tight">
+        <span class="font-display font-semibold text-sm text-[#FAFAFA]">Maryam Ismail</span>
+        <span class="font-mono text-[10px] uppercase tracking-widest text-[#A3E635]">AI Developer / Engineer</span>
+      </div>
+    </button>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <!-- Live Slide Chapter Indicator -->
+      <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full carbon-panel text-xs font-mono">
+        <span class="text-[#A3E635] font-semibold" id="headerSlideNum">01</span>
+        <span class="text-[#3F3F46]">/</span>
+        <span class="text-[#A1A1AA]">06</span>
+        <span class="text-[#3F3F46] mx-0.5">—</span>
+        <span class="text-[#FAFAFA] uppercase tracking-wider text-[11px]" id="headerSlideTitle">Intro</span>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="soundToggleBtn" title="Toggle subtle UI sound effects" class="w-9 h-9 rounded-full carbon-panel flex items-center justify-center text-[#A1A1AA] hover:text-[#A3E635] hover:border-[#A3E635] transition-colors" aria-label="Toggle sound effects">
+        <i data-lucide="volume-x" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Motion Toggle -->
+      <button id="motionToggleBtn" title="Toggle 3D camera parallax & motion" class="w-9 h-9 rounded-full carbon-panel flex items-center justify-center text-[#A3E635] hover:border-[#A3E635] transition-colors" aria-label="Toggle 3D motion">
+        <i data-lucide="orbit" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Slide Deck Overview Grid -->
+      <button id="overviewBtn" class="flex items-center gap-1.5 px-3 h-9 rounded-full carbon-panel text-xs font-mono text-[#FAFAFA] hover:text-[#A3E635] hover:border-[#A3E635] transition-colors" aria-label="Open slide overview">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Deck</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Presentation Stage -->
+  <main class="deck-stage" id="deckStage">
+
+    <!-- ==================== SLIDE 01: HERO / INTRO ==================== -->
+    <section class="slide active" data-slide="0" data-title="Intro">
+      <div class="slide-scroll-area">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-7 space-y-6">
+            <div class="reveal delay-1 inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#18181B]/90 border border-[#A3E635]/40">
+              <span class="w-2 h-2 rounded-full bg-[#A3E635] pulse-dot"></span>
+              <span class="font-mono text-[11px] uppercase tracking-wider text-[#A3E635] font-semibold">Available for AI &amp; Fullstack Builds</span>
+            </div>
+
+            <div class="reveal delay-2 space-y-2">
+              <p class="font-mono text-xs sm:text-sm uppercase tracking-[0.22em] text-[#A1A1AA]">Portfolio Presentation // 01</p>
+              <h1 class="font-display font-bold text-4xl sm:text-6xl xl:text-7xl tracking-tight leading-[1.03] text-[#FAFAFA]">
+                Maryam <span class="text-[#A3E635]">Ismail</span>
+              </h1>
+              <p class="font-display text-xl sm:text-2xl text-[#D4D4D8] font-medium pt-1">
+                AI Developer, RAG Builder &amp; Frontend Engineer
+              </p>
+            </div>
+
+            <p class="reveal delay-3 text-sm sm:text-base text-[#A1A1AA] max-w-xl leading-relaxed">
+              Building modern web apps, FastAPI backends, and data-driven AI solutions from <span class="text-[#FAFAFA] font-medium">Karachi, Pakistan</span>. Passionate about turning complex code logic into intuitive visual experiences.
+            </p>
+
+            <div class="reveal delay-4 flex flex-wrap items-center gap-3 pt-1">
+              <button data-goto="3" class="btn-lime px-6 py-3 rounded-xl inline-flex items-center gap-2 text-sm">
+                <span>View AI Projects</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+              <button data-goto="2" class="px-5 py-3 rounded-xl carbon-panel text-sm font-medium text-[#FAFAFA] hover:border-[#A3E635] hover:text-[#A3E635] transition-colors inline-flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span>RAG Architecture</span>
+              </button>
+              <a href="https://github.com/TheMaryamIsmail" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl border border-[#3F3F46] bg-[#09090B]/60 text-sm text-[#D4D4D8] hover:border-[#A3E635] hover:text-[#FAFAFA] transition-colors inline-flex items-center gap-2">
+                <i data-lucide="github" class="w-4 h-4"></i>
+                <span class="font-mono text-xs">@TheMaryamIsmail</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Metric Card (inspired by attached Obsidian & Electric Lime card) -->
+          <div class="lg:col-span-5 reveal delay-3">
+            <div class="carbon-panel rounded-2xl p-6 space-y-5 relative overflow-hidden">
+              <div class="absolute top-0 right-0 w-36 h-36 bg-[#A3E635]/10 blur-3xl rounded-full pointer-events-none"></div>
+
+              <div class="flex items-center justify-between border-b border-[#3F3F46]/70 pb-4">
+                <div>
+                  <h2 class="font-display font-bold text-lg text-[#FAFAFA]">GitHub Snapshot</h2>
+                  <p class="font-mono text-[11px] text-[#A1A1AA]">github.com/TheMaryamIsmail</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-[#A3E635]/15 border border-[#A3E635]/40 font-mono text-[10px] font-semibold text-[#A3E635] uppercase">
+                  Live Profile
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div class="rounded-xl bg-[#09090B]/80 border border-[#3F3F46] p-3.5 text-center hover:border-[#A3E635]/60 transition-colors">
+                  <div class="font-display font-bold text-2xl sm:text-3xl text-[#A3E635]">48</div>
+                  <div class="font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] mt-1">Repos</div>
+                </div>
+                <div class="rounded-xl bg-[#09090B]/80 border border-[#3F3F46] p-3.5 text-center hover:border-[#A3E635]/60 transition-colors">
+                  <div class="font-display font-bold text-2xl sm:text-3xl text-[#FAFAFA]">50</div>
+                  <div class="font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] mt-1">Followers</div>
+                </div>
+                <div class="rounded-xl bg-[#09090B]/80 border border-[#3F3F46] p-3.5 text-center hover:border-[#A3E635]/60 transition-colors">
+                  <div class="font-display font-bold text-2xl sm:text-3xl text-[#FAFAFA]">84</div>
+                  <div class="font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] mt-1">Following</div>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-[#09090B]/70 border border-[#3F3F46] p-4 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg bg-[#A3E635]/15 border border-[#A3E635]/40 flex items-center justify-center shrink-0 text-[#A3E635]">
+                  <i data-lucide="terminal" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA]">Core Focus</div>
+                  <div class="text-sm font-medium text-[#FAFAFA] mt-0.5">RAG Pipelines · Multi-Agent Flows · FastAPI · Modern UI</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">AI Automation</span>
+                <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">RAG Systems</span>
+                <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">Tech Instructor</span>
+              </div>
+
+              <div class="hidden sm:flex items-center justify-between text-[11px] text-[#A1A1AA] font-mono pt-1">
+                <span>Use <span class="kbd-cap">←</span> <span class="kbd-cap">→</span> or scroll to present</span>
+                <span class="text-[#A3E635]">3D Interactive</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 02: ABOUT & JOURNEY ==================== -->
+    <section class="slide" data-slide="1" data-title="Journey">
+      <div class="slide-scroll-area space-y-6">
+        <div class="reveal delay-1 max-w-2xl">
+          <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#A3E635]">02 // Background &amp; Philosophy</p>
+          <h2 class="font-display font-bold text-3xl sm:text-5xl text-[#FAFAFA] mt-2 tracking-tight">
+            Where logic meets <span class="text-[#A3E635]">visual intuition.</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Philosophy card -->
+          <div class="md:col-span-5 reveal delay-2 carbon-card rounded-2xl p-6 flex flex-col justify-between space-y-5">
+            <div>
+              <div class="w-10 h-10 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635] mb-4">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <p class="font-mono text-xs uppercase tracking-widest text-[#A1A1AA]">Builder Motto</p>
+              <blockquote class="font-display text-2xl sm:text-3xl font-bold text-[#FAFAFA] mt-2">
+                &ldquo;Chill till Will&rdquo;
+              </blockquote>
+              <p class="text-sm text-[#A1A1AA] leading-relaxed mt-3">
+                Passionate about turning complex code logic into intuitive visual experiences — bridging frontend engineering craft with Python, machine learning, and data science exploration.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 pt-3 border-t border-[#3F3F46]/70 text-xs font-mono text-[#D4D4D8]">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#A3E635]"></i>
+              <span>Karachi, Pakistan</span>
+            </div>
+          </div>
+
+          <!-- Education & Teaching -->
+          <div class="md:col-span-7 grid grid-cols-1 gap-4">
+            <div class="reveal delay-3 carbon-card rounded-2xl p-5 flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-[#09090B] border border-[#3F3F46] flex items-center justify-center text-[#A3E635] shrink-0">
+                <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#A3E635]/15 text-[#A3E635] border border-[#A3E635]/30">Training</span>
+                  <h3 class="font-display font-bold text-lg text-[#FAFAFA]">AI &amp; Data Science</h3>
+                </div>
+                <p class="text-sm text-[#D4D4D8] mt-1">Saylani Mass IT Training</p>
+                <p class="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">
+                  Focused on Python, data science workflows, ML fundamentals, and applied generative AI / RAG development.
+                </p>
+              </div>
+            </div>
+
+            <div class="reveal delay-4 carbon-card rounded-2xl p-5 flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-[#09090B] border border-[#3F3F46] flex items-center justify-center text-[#A3E635] shrink-0">
+                <i data-lucide="layout-template" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#3F3F46]/40 text-[#FAFAFA] border border-[#3F3F46]">Training</span>
+                  <h3 class="font-display font-bold text-lg text-[#FAFAFA]">Web Design &amp; Development</h3>
+                </div>
+                <p class="text-sm text-[#D4D4D8] mt-1">SZABIST Zabtech</p>
+                <p class="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">
+                  Built a strong foundation in modern web interfaces, clean layout systems, UI/UX thinking, and responsive frontends.
+                </p>
+              </div>
+            </div>
+
+            <div class="reveal delay-5 carbon-card rounded-2xl p-5 flex items-start gap-4 border-l-2 border-l-[#A3E635]">
+              <div class="w-11 h-11 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635] shrink-0">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#A3E635] text-[#09090B] font-bold">Mentorship</span>
+                  <h3 class="font-display font-bold text-lg text-[#FAFAFA]">Tech &amp; AI Instructor</h3>
+                </div>
+                <p class="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">
+                  Teaching and mentoring students in <span class="text-[#FAFAFA]">Web Development</span>, <span class="text-[#FAFAFA]">Python</span>, and practical <span class="text-[#FAFAFA]">AI tools</span> — breaking down technical ideas into hands-on projects.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 03: RAG ARCHITECTURE EXPLORER ==================== -->
+    <section class="slide" data-slide="2" data-title="RAG Pipeline">
+      <div class="slide-scroll-area space-y-6">
+        <div class="reveal delay-1 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#A3E635]">03 // System Architecture Deep Dive</p>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-[#FAFAFA] mt-2 tracking-tight">
+              Interactive <span class="text-[#A3E635]">RAG Pipeline</span>
+            </h2>
+          </div>
+          <a href="https://github.com/TheMaryamIsmail/ai_assistant_basic_to_rag" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-mono text-[#D4D4D8] hover:text-[#A3E635] transition-colors">
+            <span>From repo: ai_assistant_basic_to_rag</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+
+        <!-- Pipeline Stage Selector -->
+        <div class="reveal delay-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="ragStageGrid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Active Stage Inspector Panel -->
+        <div class="reveal delay-3 carbon-panel rounded-2xl p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center gap-3">
+              <span id="ragStageBadge" class="px-2.5 py-1 rounded-md bg-[#A3E635] text-[#09090B] font-mono text-xs font-bold">STAGE 01</span>
+              <span id="ragStageTag" class="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider">Ingestion Layer</span>
+            </div>
+            <h3 id="ragStageTitle" class="font-display font-bold text-2xl sm:text-3xl text-[#FAFAFA]">Custom Documents</h3>
+            <p id="ragStageDesc" class="text-sm sm:text-base text-[#D4D4D8] leading-relaxed"></p>
+            <div class="flex flex-wrap gap-2 pt-2" id="ragStageTools"></div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="rounded-xl bg-[#09090B] border border-[#3F3F46] p-4 font-mono text-xs space-y-2">
+              <div class="flex items-center justify-between text-[#71717A] border-b border-[#27272A] pb-2 mb-2">
+                <span>pipeline_flow.py</span>
+                <span class="text-[#A3E635]">● ACTIVE</span>
+              </div>
+              <pre id="ragStageCode" class="text-[#D4D4D8] whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+            </div>
+            <div class="flex items-center justify-between mt-3">
+              <button id="ragPrevBtn" class="px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#3F3F46] text-xs font-mono text-[#D4D4D8] hover:border-[#A3E635] hover:text-[#A3E635] transition-colors inline-flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Prev Step
+              </button>
+              <button id="ragPulseBtn" class="px-3 py-1.5 rounded-lg bg-[#A3E635]/15 border border-[#A3E635]/40 text-xs font-mono text-[#A3E635] hover:bg-[#A3E635] hover:text-[#09090B] transition-colors inline-flex items-center gap-1">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i> Trigger 3D Pulse
+              </button>
+              <button id="ragNextBtn" class="px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#3F3F46] text-xs font-mono text-[#D4D4D8] hover:border-[#A3E635] hover:text-[#A3E635] transition-colors inline-flex items-center gap-1">
+                Next Step <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="reveal delay-4 font-mono text-[11px] text-[#71717A] text-center">
+          Click any stage above to trace how Maryam&rsquo;s progressive assistant evolves from basic API prompts to grounded vector retrieval.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 04: PROJECTS DECK ==================== -->
+    <section class="slide" data-slide="3" data-title="Projects">
+      <div class="slide-scroll-area space-y-5">
+        <div class="reveal delay-1 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#A3E635]">04 // Selected GitHub Builds</p>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-[#FAFAFA] mt-1.5 tracking-tight">
+              AI Agents, RAG &amp; <span class="text-[#A3E635]">Chatbots</span>
+            </h2>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="flex flex-wrap gap-2" id="projectFilters">
+            <button data-filter="all" class="filter-btn pill-active px-3.5 py-1.5 rounded-full border border-[#3F3F46] bg-[#18181B]/80 font-mono text-xs transition-colors">All (7)</button>
+            <button data-filter="rag" class="filter-btn px-3.5 py-1.5 rounded-full border border-[#3F3F46] bg-[#18181B]/80 text-[#D4D4D8] hover:border-[#A3E635] font-mono text-xs transition-colors">RAG &amp; LLMs</button>
+            <button data-filter="agents" class="filter-btn px-3.5 py-1.5 rounded-full border border-[#3F3F46] bg-[#18181B]/80 text-[#D4D4D8] hover:border-[#A3E635] font-mono text-xs transition-colors">AI Agents</button>
+            <button data-filter="python" class="filter-btn px-3.5 py-1.5 rounded-full border border-[#3F3F46] bg-[#18181B]/80 text-[#D4D4D8] hover:border-[#A3E635] font-mono text-xs transition-colors">Python</button>
+          </div>
+        </div>
+
+        <div class="reveal delay-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="projectsGrid">
+          <!-- Populated dynamically with tilt cards -->
+        </div>
+
+        <div class="reveal delay-3 flex items-center justify-between text-xs font-mono text-[#71717A] pt-1">
+          <span>Click any project card to inspect details &amp; open the repository.</span>
+          <a href="https://github.com/TheMaryamIsmail?tab=repositories" target="_blank" rel="noopener noreferrer" class="text-[#A3E635] hover:underline inline-flex items-center gap-1">
+            Browse all 48 repos <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 05: TECH STACK & CAPABILITIES ==================== -->
+    <section class="slide" data-slide="4" data-title="Tech Stack">
+      <div class="slide-scroll-area space-y-6">
+        <div class="reveal delay-1 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#A3E635]">05 // Tools &amp; Capabilities</p>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-[#FAFAFA] mt-2 tracking-tight">
+              Fullstack craft meets <span class="text-[#A3E635]">applied AI.</span>
+            </h2>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]">
+            <span class="w-2 h-2 rounded-full bg-[#A3E635]"></span>
+            <span>Select a domain to focus 3D field</span>
+          </div>
+        </div>
+
+        <div class="reveal delay-2 grid grid-cols-1 lg:grid-cols-3 gap-5" id="stackGrid">
+          <!-- AI / ML / RAG -->
+          <div class="carbon-card stack-card rounded-2xl p-6 cursor-pointer" data-stack="ai">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-11 h-11 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635]">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+              </div>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-[#A3E635] px-2 py-0.5 rounded border border-[#A3E635]/30 bg-[#A3E635]/10">Core</span>
+            </div>
+            <h3 class="font-display font-bold text-xl text-[#FAFAFA]">Data Science, ML &amp; RAG</h3>
+            <p class="text-xs text-[#A1A1AA] mt-2 leading-relaxed">
+              Designing grounded retrieval systems, vector search workflows, and practical AI agents/chatbots.
+            </p>
+            <div class="flex flex-wrap gap-2 mt-5">
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">Python 3.8+</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">LangChain</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">LlamaIndex</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#A3E635]">ChromaDB</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#A3E635]">FAISS</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">OpenAI / Ollama</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">Hugging Face</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">Sentence-Transformers</span>
+            </div>
+          </div>
+
+          <!-- Frontend & UI/UX -->
+          <div class="carbon-card stack-card rounded-2xl p-6 cursor-pointer" data-stack="frontend">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-11 h-11 rounded-xl bg-[#09090B] border border-[#3F3F46] flex items-center justify-center text-[#A3E635]">
+                <i data-lucide="palette" class="w-5 h-5"></i>
+              </div>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] px-2 py-0.5 rounded border border-[#3F3F46]">Visual</span>
+            </div>
+            <h3 class="font-display font-bold text-xl text-[#FAFAFA]">Frontend &amp; UI/UX</h3>
+            <p class="text-xs text-[#A1A1AA] mt-2 leading-relaxed">
+              Translating complex logic into crisp, responsive web interfaces that users enjoy exploring.
+            </p>
+            <div class="flex flex-wrap gap-2 mt-5">
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">HTML5</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">CSS3</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">JavaScript</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#A3E635]">Modern Web Apps</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">UI/UX Design</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">Responsive Systems</span>
+            </div>
+          </div>
+
+          <!-- Backend & Delivery -->
+          <div class="carbon-card stack-card rounded-2xl p-6 cursor-pointer" data-stack="backend">
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-11 h-11 rounded-xl bg-[#09090B] border border-[#3F3F46] flex items-center justify-center text-[#A3E635]">
+                <i data-lucide="server" class="w-5 h-5"></i>
+              </div>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] px-2 py-0.5 rounded border border-[#3F3F46]">Systems</span>
+            </div>
+            <h3 class="font-display font-bold text-xl text-[#FAFAFA]">Backend &amp; Tooling</h3>
+            <p class="text-xs text-[#A1A1AA] mt-2 leading-relaxed">
+              Connecting AI models to fast API endpoints, document loaders, and practical developer workflows.
+            </p>
+            <div class="flex flex-wrap gap-2 mt-5">
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#A3E635]">FastAPI</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">Document Loaders</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#FAFAFA]">Text Splitters</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">Vector Embeddings</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">Git &amp; GitHub</span>
+              <span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#D4D4D8]">python-dotenv</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="stackStatusBanner" class="reveal delay-3 carbon-panel rounded-xl px-5 py-3 flex items-center justify-between text-xs font-mono">
+          <span class="text-[#D4D4D8]">Active Focus: <strong class="text-[#A3E635]" id="stackFocusLabel">All Domains</strong> — Hover or click any pillar to pulse its 3D neural cluster.</span>
+          <span class="hidden sm:inline text-[#71717A]">obsidian_lime.stack</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 06: CONNECT / OUTRO ==================== -->
+    <section class="slide" data-slide="5" data-title="Connect">
+      <div class="slide-scroll-area">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+          <div class="lg:col-span-6 space-y-6">
+            <div class="reveal delay-1">
+              <p class="font-mono text-xs uppercase tracking-[0.22em] text-[#A3E635]">06 // Let&rsquo;s Collaborate</p>
+              <h2 class="font-display font-bold text-4xl sm:text-5xl xl:text-6xl text-[#FAFAFA] mt-2 tracking-tight leading-[1.06]">
+                Ready to build <span class="text-[#A3E635]">something smart?</span>
+              </h2>
+              <p class="text-sm sm:text-base text-[#A1A1AA] mt-4 max-w-lg leading-relaxed">
+                Open to AI automation, RAG assistant prototypes, FastAPI backends, modern frontend interfaces, and technical teaching collaborations.
+              </p>
+            </div>
+
+            <div class="reveal delay-2 flex flex-wrap gap-3">
+              <a href="https://github.com/TheMaryamIsmail" target="_blank" rel="noopener noreferrer" class="btn-lime px-6 py-3 rounded-xl inline-flex items-center gap-2 text-sm">
+                <i data-lucide="github" class="w-4 h-4"></i>
+                <span>Follow on GitHub</span>
+              </a>
+              <a href="https://www.linkedin.com/in/themaryamismail" target="_blank" rel="noopener noreferrer" class="px-5 py-3 rounded-xl carbon-panel text-sm font-medium text-[#FAFAFA] hover:border-[#A3E635] hover:text-[#A3E635] transition-colors inline-flex items-center gap-2">
+                <i data-lucide="linkedin" class="w-4 h-4"></i>
+                <span>Connect on LinkedIn</span>
+              </a>
+              <button id="copyHandleBtn" class="px-4 py-3 rounded-xl border border-[#3F3F46] bg-[#09090B]/70 text-xs font-mono text-[#D4D4D8] hover:border-[#A3E635] hover:text-[#A3E635] transition-colors inline-flex items-center gap-2">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Handle</span>
+              </button>
+            </div>
+
+            <div class="reveal delay-3 pt-2 border-t border-[#3F3F46]/60 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#A1A1AA]">
+              <span>Karachi, Pakistan</span>
+              <span class="text-[#3F3F46]">•</span>
+              <span>github.com/TheMaryamIsmail</span>
+              <span class="text-[#3F3F46]">•</span>
+              <span>in/themaryamismail</span>
+            </div>
+          </div>
+
+          <!-- Client-Side Message Brief Composer -->
+          <div class="lg:col-span-6 reveal delay-3">
+            <div class="carbon-panel rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display font-bold text-lg text-[#FAFAFA]">Quick Project Brief</h3>
+                  <p class="font-mono text-[11px] text-[#A1A1AA]">Draft &amp; copy a ready-to-send intro for LinkedIn</p>
+                </div>
+                <span class="w-8 h-8 rounded-lg bg-[#A3E635]/15 border border-[#A3E635]/40 flex items-center justify-center text-[#A3E635]">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] mb-1">Your Name</label>
+                  <input id="briefName" type="text" placeholder="e.g. Sara Khan" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#3F3F46] text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none focus:border-[#A3E635] transition-colors" />
+                </div>
+                <div>
+                  <label class="block font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] mb-1">Project Type</label>
+                  <select id="briefType" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#3F3F46] text-sm text-[#FAFAFA] focus:outline-none focus:border-[#A3E635] transition-colors">
+                    <option value="RAG / AI Assistant">RAG / AI Assistant</option>
+                    <option value="AI Agent / Automation">AI Agent / Automation</option>
+                    <option value="Frontend / Fullstack App">Frontend / Fullstack App</option>
+                    <option value="Training / Workshop">Training / Workshop</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-mono text-[10px] uppercase tracking-wider text-[#A1A1AA] mb-1">Project Idea</label>
+                <textarea id="briefIdea" rows="3" placeholder="Tell Maryam about your goal, timeline, or idea..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#3F3F46] text-sm text-[#FAFAFA] placeholder-[#52525B] focus:outline-none focus:border-[#A3E635] transition-colors resize-none"></textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span class="font-mono text-[10px] text-[#71717A]">Copies formatted brief locally (no server storage).</span>
+                <button id="copyBriefBtn" class="btn-lime px-4 py-2.5 rounded-xl text-xs inline-flex items-center gap-1.5">
+                  <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+                  <span>Copy Brief Message</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Presentation Control Dock -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-3xl" aria-label="Presentation controls">
+    <div class="carbon-panel rounded-2xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-4 relative overflow-hidden">
+      <!-- Autoplay progress indicator -->
+      <div id="autoplayBar" class="autoplay-bar absolute top-0 left-0 h-[2px] bg-[#A3E635] w-0"></div>
+
+      <!-- Prev Button -->
+      <button id="prevSlideBtn" class="w-9 h-9 rounded-xl bg-[#09090B]/80 border border-[#3F3F46] hover:border-[#A3E635] hover:text-[#A3E635] flex items-center justify-center transition-colors shrink-0" aria-label="Previous slide">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Chapter Dots -->
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5" id="chapterDots" style="scrollbar-width:none;">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Autoplay + Next -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="autoplayBtn" title="Auto-present deck (7s per slide)" class="w-9 h-9 rounded-xl bg-[#09090B]/80 border border-[#3F3F46] hover:border-[#A3E635] hover:text-[#A3E635] flex items-center justify-center transition-colors" aria-label="Toggle auto-present">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="nextSlideBtn" class="w-9 h-9 rounded-xl bg-[#A3E635] text-[#09090B] hover:bg-[#B8F255] flex items-center justify-center transition-colors font-bold" aria-label="Next slide">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Project Detail Modal -->
+  <div id="projectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#09090B]/80 backdrop-blur-md">
+    <div class="carbon-panel rounded-2xl w-full max-w-lg p-6 sm:p-7 space-y-5 border border-[#A3E635]/40 relative">
+      <button id="closeProjectModal" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-[#09090B] border border-[#3F3F46] text-[#A1A1AA] hover:text-[#A3E635] hover:border-[#A3E635] flex items-center justify-center transition-colors" aria-label="Close modal">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="space-y-2 pr-8">
+        <div class="flex items-center gap-2">
+          <span id="modalLang" class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#A3E635]/15 text-[#A3E635] border border-[#A3E635]/40 font-semibold"></span>
+          <span id="modalStars" class="font-mono text-[10px] text-[#A1A1AA] flex items-center gap-1"></span>
+        </div>
+        <h3 id="modalTitle" class="font-display font-bold text-2xl text-[#FAFAFA] break-words"></h3>
+      </div>
+
+      <p id="modalDesc" class="text-sm text-[#D4D4D8] leading-relaxed"></p>
+
+      <div class="flex flex-wrap gap-2" id="modalTags"></div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-[#3F3F46]/70">
+        <span class="font-mono text-[11px] text-[#71717A]">Public GitHub Repository</span>
+        <a id="modalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-lime px-4 py-2 rounded-xl text-xs inline-flex items-center gap-1.5">
+          <i data-lucide="github" class="w-3.5 h-3.5"></i>
+          <span>Open on GitHub</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide Deck Overview Modal -->
+  <div id="overviewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#09090B]/88 backdrop-blur-lg">
+    <div class="carbon-panel rounded-2xl w-full max-w-4xl p-6 sm:p-8 space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-[#A3E635]">Presentation Deck Map</p>
+          <h3 class="font-display font-bold text-2xl text-[#FAFAFA] mt-0.5">Jump to Chapter</h3>
+        </div>
+        <button id="closeOverviewModal" class="w-9 h-9 rounded-xl bg-[#09090B] border border-[#3F3F46] text-[#A1A1AA] hover:text-[#A3E635] hover:border-[#A3E635] flex items-center justify-center transition-colors" aria-label="Close deck overview">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="overviewGrid">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#71717A] pt-2 border-t border-[#3F3F46]/60">
+        <span>Shortcuts: <span class="kbd-cap">←</span> <span class="kbd-cap">→</span> Navigate · <span class="kbd-cap">1–6</span> Jump · <span class="kbd-cap">Space</span> Next · <span class="kbd-cap">Esc</span> Close</span>
+        <span class="text-[#A3E635]">Obsidian &amp; Electric Lime</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+    <div class="px-4 py-2 rounded-full bg-[#A3E635] text-[#09090B] font-mono text-xs font-bold shadow-lg flex items-center gap-2">
+      <i data-lucide="check" class="w-3.5 h-3.5"></i>
+      <span id="toastText">Copied!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GROUNDED DATA (Strictly verified from TheMaryamIsmail GitHub profile)
+    // =========================================================================
+    const SLIDES_META = [
+      { num: '01', title: 'Intro', desc: 'Hero, live GitHub stats & Neural Core 3D stage.' },
+      { num: '02', title: 'Journey', desc: 'Philosophy, Saylani AI & SZABIST Web training, Instructor role.' },
+      { num: '03', title: 'RAG Pipeline', desc: 'Interactive 6-stage Retrieval-Augmented Generation explorer.' },
+      { num: '04', title: 'Projects', desc: '7 verified GitHub AI agents, RAG apps & Python chatbots.' },
+      { num: '05', title: 'Tech Stack', desc: 'AI/ML, Frontend & Backend capabilities with 3D focus.' },
+      { num: '06', title: 'Connect', desc: 'GitHub, LinkedIn & quick project brief builder.' }
+    ];
+
+    const PROJECTS = [
+      {
+        id: 'research-assistant-rag',
+        name: 'Research-Assistant-RAG',
+        displayName: 'Research Assistant (RAG)',
+        lang: 'HTML',
+        stars: 1,
+        category: 'rag',
+        desc: 'Retrieval-Augmented Generation (RAG) research assistant designed to surface grounded insights from custom knowledge sources.',
+        tags: ['RAG', 'LLM', 'HTML'],
+        url: 'https://github.com/TheMaryamIsmail/Research-Assistant-RAG'
+      },
+      {
+        id: 'ai-assistant-basic-to-rag',
+        name: 'ai_assistant_basic_to_rag',
+        displayName: 'AI Assistant: Basic to RAG',
+        lang: 'Python',
+        stars: 0,
+        category: 'rag',
+        desc: 'Step-by-step guide and practical implementation tracking the evolution from a basic prompt-driven assistant to a context-aware RAG pipeline using document loaders, vector embeddings, ChromaDB/FAISS, and grounded responses.',
+        tags: ['LangChain', 'ChromaDB', 'FAISS', 'Embeddings'],
+        url: 'https://github.com/TheMaryamIsmail/ai_assistant_basic_to_rag'
+      },
+      {
+        id: 'ai-job-desc-analyzer',
+        name: 'AI-Job-Description-Analyzer',
+        displayName: 'AI Job Description Analyzer',
+        lang: 'HTML',
+        stars: 0,
+        category: 'agents',
+        desc: 'AI-powered web tool focused on analyzing and breaking down job descriptions into clear, actionable insights.',
+        tags: ['AI Tool', 'NLP', 'HTML'],
+        url: 'https://github.com/TheMaryamIsmail/AI-Job-Description-Analyzer'
+      },
+      {
+        id: 'refund-assistant',
+        name: 'Refund-Assistant',
+        displayName: 'Refund Assistant',
+        lang: 'Python',
+        stars: 0,
+        category: 'python',
+        desc: 'Python-based automated refund assistance workflow built to streamline customer support and policy handling.',
+        tags: ['Python', 'Automation', 'Assistant'],
+        url: 'https://github.com/TheMaryamIsmail/Refund-Assistant'
+      },
+      {
+        id: 'software-dev-agent',
+        name: 'software-development-agent',
+        displayName: 'Software Development Agent',
+        lang: 'HTML',
+        stars: 0,
+        category: 'agents',
+        desc: 'Interactive software development agent interface exploring AI-assisted coding and task workflows.',
+        tags: ['AI Agent', 'DevTools', 'HTML'],
+        url: 'https://github.com/TheMaryamIsmail/software-development-agent'
+      },
+      {
+        id: 'traffic-assistant',
+        name: 'Traffic-Assistant',
+        displayName: 'Traffic Assistant',
+        lang: 'HTML',
+        stars: 0,
+        category: 'agents',
+        desc: 'Interactive traffic assistance web application turning routing/assistant logic into a visual user experience.',
+        tags: ['Assistant', 'Web UI', 'HTML'],
+        url: 'https://github.com/TheMaryamIsmail/Traffic-Assistant'
+      },
+      {
+        id: 'whatsapp-derm-chatbot',
+        name: 'WhatsApp-Appointment-FAQ-Chatbot-for-a-Dermatology-Clinic',
+        displayName: 'Dermatology WhatsApp Chatbot',
+        lang: 'Python',
+        stars: 0,
+        category: 'python',
+        desc: 'WhatsApp appointment scheduling and FAQ chatbot built in Python tailored for a dermatology clinic.',
+        tags: ['Python', 'WhatsApp Bot', 'Healthcare FAQ'],
+        url: 'https://github.com/TheMaryamIsmail/WhatsApp-Appointment-FAQ-Chatbot-for-a-Dermatology-Clinic'
+      }
+    ];
+
+    const RAG_STAGES = [
+      {
+        num: '01',
+        short: 'Docs',
+        tag: 'Ingestion Layer',
+        title: 'Custom Documents',
+        desc: 'Load external knowledge bases such as PDFs, plain text (.txt), and Markdown files so the assistant can reason beyond base model training data.',
+        tools: ['PDF Loaders', '.txt Files', 'Markdown', 'LangChain'],
+        code: `# Step 1: Load custom knowledge\nloader = DirectoryLoader("./docs")\ndocuments = loader.load()\n# Ready for chunking pipeline`
+      },
+      {
+        num: '02',
+        short: 'Chunks',
+        tag: 'Processing Layer',
+        title: 'Text Splitting & Chunks',
+        desc: 'Split long documents into clean, overlapping text chunks that preserve semantic meaning while fitting cleanly inside embedding and prompt token limits.',
+        tools: ['Text Splitters', 'Overlap Window', 'Token Control'],
+        code: `# Step 2: Split into semantic chunks\nsplitter = RecursiveCharacterTextSplitter(\n  chunk_size=800, chunk_overlap=120\n)\nchunks = splitter.split_documents(documents)`
+      },
+      {
+        num: '03',
+        short: 'Embed',
+        tag: 'Representation Layer',
+        title: 'Vector Embeddings',
+        desc: 'Convert each text chunk into dense numerical vectors that capture semantic meaning, enabling similarity lookup instead of brittle keyword matching.',
+        tools: ['Sentence-Transformers', 'OpenAI Embeddings', 'Vectors'],
+        code: `# Step 3: Encode chunks to vectors\nembeddings = HuggingFaceEmbeddings(\n  model_name="all-MiniLM-L6-v2"\n)\n# Maps text -> semantic vector space`
+      },
+      {
+        num: '04',
+        short: 'VectorDB',
+        tag: 'Storage Layer',
+        title: 'Vector Database',
+        desc: 'Store and index document embeddings in fast local or persistent vector stores for low-latency semantic retrieval at query time.',
+        tools: ['ChromaDB', 'FAISS', 'Semantic Index'],
+        code: `# Step 4: Index in Vector Store\nvector_db = Chroma.from_documents(\n  documents=chunks,\n  embedding=embeddings\n)\n# Indexed for rapid lookup`
+      },
+      {
+        num: '05',
+        short: 'Retrieve',
+        tag: 'Search Layer',
+        title: 'Similarity Search',
+        desc: 'Embed the user question into the same vector space and run similarity search to fetch the most relevant context snippets from the database.',
+        tools: ['Query Vector', 'Top-K Retrieval', 'Context Ranking'],
+        code: `# Step 5: Match user query\ncontext = vector_db.similarity_search(\n  query=user_question, k=4\n)\n# Returns top grounded snippets`
+      },
+      {
+        num: '06',
+        short: 'Output',
+        tag: 'Generation Layer',
+        title: 'Grounded LLM Response',
+        desc: 'Inject retrieved context together with the user prompt into the LLM so the final answer is accurate, traceable, and grounded in source documents.',
+        tools: ['OpenAI', 'Hugging Face', 'Ollama', 'Prompting'],
+        code: `# Step 6: Generate grounded reply\nprompt = f"Context: {context}\\nQ: {user_question}"\nresponse = llm.invoke(prompt)\n# Context-aware final response`
+      }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let currentSlide = 0;
+    const totalSlides = SLIDES_META.length;
+    let isTransitioning = false;
+    let wheelCooldown = false;
+    let autoplayTimer = null;
+    let isAutoplaying = false;
+    let soundEnabled = false;
+    let motionEnabled = true;
+    let activeRagStage = 0;
+    let activeFilter = 'all';
+    let pulseIntensity = 0;
+    let audioCtx = null;
+
+    // Subtle Web Audio API synthesizer for keynote feel
+    function playTone(freq = 520, duration = 0.08, type = 'sine', gainVal = 0.03) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // THREE.JS INTERACTIVE 3D STAGE (OBSIDIAN & ELECTRIC LIME)
+    // =========================================================================
+    let scene, camera, renderer, neuralGroup, outerIco, innerCore, ring1, ring2, starField, gridHelper;
+    let nodeMeshes = [];
+    let connectionLines;
+    let targetCam = { x: 0, y: 0.4, z: 9.5, rx: 0, ry: 0 };
+    let targetGroup = { x: 2.2, y: 0.1, scale: 1 };
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    const CAMERA_PRESETS = [
+      // 01 Intro — dramatic right-framed neural core
+      { cx: 0.0, cy: 0.3, cz: 9.6, gx: 2.6, gy: 0.1, gs: 1.05, rySpeed: 0.0045 },
+      // 02 Journey — shifted left-top sweep
+      { cx: -1.4, cy: 1.1, cz: 8.8, gx: -2.9, gy: 0.0, gs: 0.92, rySpeed: 0.003 },
+      // 03 RAG Architecture — centered deep perspective
+      { cx: 0.0, cy: -0.6, cz: 8.2, gx: 0.0, gy: 0.3, gs: 1.18, rySpeed: 0.0065 },
+      // 04 Projects — elevated wide backdrop
+      { cx: 1.2, cy: 2.0, cz: 11.2, gx: -0.4, gy: -0.2, gs: 1.0, rySpeed: 0.0025 },
+      // 05 Stack — close neural lattice
+      { cx: 0.0, cy: 0.5, cz: 7.5, gx: 0.0, gy: 0.0, gs: 1.25, rySpeed: 0.0075 },
+      // 06 Connect — serene balanced finale
+      { cx: -0.5, cy: 0.0, cz: 9.4, gx: 2.2, gy: -0.1, gs: 0.98, rySpeed: 0.004 }
+    ];
+
+    function initThreeJS() {
+      const canvas = document.getElementById('webgl-canvas');
+      if (!window.THREE || !canvas) return;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x09090B, 0.055);
+
+      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.3, 9.6);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x09090B, 1);
+
+      // Lights
+      const ambient = new THREE.AmbientLight(0xFAFAFA, 0.35);
+      scene.add(ambient);
+
+      const limeLight = new THREE.PointLight(0xA3E635, 2.8, 30);
+      limeLight.position.set(4, 3, 5);
+      scene.add(limeLight);
+
+      const rimLight = new THREE.PointLight(0xFAFAFA, 1.2, 25);
+      rimLight.position.set(-5, -2, 3);
+      scene.add(rimLight);
+
+      // Subtle perspective cyber floor grid
+      gridHelper = new THREE.GridHelper(48, 36, 0xA3E635, 0x27272A);
+      gridHelper.position.y = -4.2;
+      gridHelper.material.opacity = 0.22;
+      gridHelper.material.transparent = true;
+      scene.add(gridHelper);
+
+      // Central Neural Group
+      neuralGroup = new THREE.Group();
+      neuralGroup.position.set(2.6, 0.1, 0);
+      scene.add(neuralGroup);
+
+      // Outer wireframe Icosahedron
+      const icoGeo = new THREE.IcosahedronGeometry(2.1, 1);
+      const icoMat = new THREE.MeshBasicMaterial({
+        color: 0x3F3F46,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.72
+      });
+      outerIco = new THREE.Mesh(icoGeo, icoMat);
+      neuralGroup.add(outerIco);
+
+      // Electric Lime inner glowing core
+      const coreGeo = new THREE.OctahedronGeometry(0.95, 1);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xA3E635,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.9
+      });
+      innerCore = new THREE.Mesh(coreGeo, coreMat);
+      neuralGroup.add(innerCore);
+
+      // Orbiting Torus Ring 1 (Electric Lime)
+      const ring1Geo = new THREE.TorusGeometry(2.95, 0.018, 12, 96);
+      const ring1Mat = new THREE.MeshBasicMaterial({
+        color: 0xA3E635,
+        transparent: true,
+        opacity: 0.55
+      });
+      ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
+      ring1.rotation.x = Math.PI * 0.36;
+      neuralGroup.add(ring1);
+
+      // Orbiting Torus Ring 2 (Muted Zinc)
+      const ring2Geo = new THREE.TorusGeometry(3.45, 0.012, 12, 96);
+      const ring2Mat = new THREE.MeshBasicMaterial({
+        color: 0x71717A,
+        transparent: true,
+        opacity: 0.38
+      });
+      ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+      ring2.rotation.y = Math.PI * 0.28;
+      ring2.rotation.x = -Math.PI * 0.22;
+      neuralGroup.add(ring2);
+
+      // Satellite Neural Nodes on Icosahedron Vertices
+      const posAttr = icoGeo.attributes.position;
+      const seen = new Set();
+      const nodeGeo = new THREE.SphereGeometry(0.065, 12, 12);
+      const uniquePts = [];
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = Number(posAttr.getX(i).toFixed(2));
+        const vy = Number(posAttr.getY(i).toFixed(2));
+        const vz = Number(posAttr.getZ(i).toFixed(2));
+        const key = `${vx},${vy},${vz}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const isLime = uniquePts.length % 3 === 0;
+          const nodeMat = new THREE.MeshBasicMaterial({
+            color: isLime ? 0xA3E635 : 0xFAFAFA
+          });
+          const m = new THREE.Mesh(nodeGeo, nodeMat);
+          m.position.set(vx, vy, vz);
+          m.userData = { isLime, baseScale: isLime ? 1.25 : 0.85 };
+          m.scale.setScalar(m.userData.baseScale);
+          neuralGroup.add(m);
+          nodeMeshes.push(m);
+          uniquePts.push(new THREE.Vector3(vx, vy, vz));
+        }
+      }
+
+      // Inner lattice lines connecting close nodes
+      const linePositions = [];
+      for (let i = 0; i < uniquePts.length; i++) {
+        for (let j = i + 1; j < uniquePts.length; j++) {
+          if (uniquePts[i].distanceTo(uniquePts[j]) < 1.9) {
+            linePositions.push(
+              uniquePts[i].x, uniquePts[i].y, uniquePts[i].z,
+              uniquePts[j].x, uniquePts[j].y, uniquePts[j].z
+            );
+          }
+        }
+      }
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0xA3E635,
+        transparent: true,
+        opacity: 0.22
+      });
+      connectionLines = new THREE.LineSegments(lineGeo, lineMat);
+      neuralGroup.add(connectionLines);
+
+      // Ambient Particle Field
+      const starCount = 420;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPos[i * 3] = (Math.random() - 0.5) * 34;
+        starPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+        starPos[i * 3 + 2] = (Math.random() - 0.5) * 24 - 2;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: 0xA3E635,
+        size: 0.055,
+        transparent: true,
+        opacity: 0.55
+      });
+      starField = new THREE.Points(starGeo, starMat);
+      scene.add(starField);
+
+      window.addEventListener('resize', onResize);
+      window.addEventListener('mousemove', (e) => {
+        mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.ty = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+
+      animateThree();
+    }
+
+    function triggerPulse(strength = 1.0) {
+      pulseIntensity = Math.min(1.6, pulseIntensity + strength);
+    }
+
+    function onResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    let animFrameId = null;
+    const clock = new THREE.Clock();
+
+    function animateThree() {
+      animFrameId = requestAnimationFrame(animateThree);
+      if (!renderer || !scene || !camera) return;
+
+      const t = clock.getElapsedTime();
+      const preset = CAMERA_PRESETS[currentSlide] || CAMERA_PRESETS[0];
+
+      // Responsive horizontal offset (keep neural core centered nicely on narrow screens)
+      const isMobile = window.innerWidth < 1024;
+      const gxTarget = isMobile ? 0.0 : preset.gx;
+      const gsTarget = isMobile ? preset.gs * 0.72 : preset.gs;
+
+      // Smooth mouse lerp
+      mouse.x += (mouse.tx - mouse.x) * 0.06;
+      mouse.y += (mouse.ty - mouse.y) * 0.06;
+
+      // Camera glide toward preset
+      const parallaxX = motionEnabled ? mouse.x * 0.75 : 0;
+      const parallaxY = motionEnabled ? mouse.y * 0.45 : 0;
+
+      camera.position.x += (preset.cx + parallaxX - camera.position.x) * 0.045;
+      camera.position.y += (preset.cy + parallaxY - camera.position.y) * 0.045;
+      camera.position.z += (preset.cz - camera.position.z) * 0.045;
+      camera.lookAt(0, 0, 0);
+
+      // Group positioning & scaling
+      neuralGroup.position.x += (gxTarget - neuralGroup.position.x) * 0.045;
+      neuralGroup.position.y += (preset.gy + Math.sin(t * 0.8) * (motionEnabled ? 0.14 : 0) - neuralGroup.position.y) * 0.05;
+
+      const pulseScale = gsTarget + pulseIntensity * 0.14;
+      const curScale = neuralGroup.scale.x + (pulseScale - neuralGroup.scale.x) * 0.09;
+      neuralGroup.scale.setScalar(curScale);
+
+      // Rotations
+      if (motionEnabled) {
+        neuralGroup.rotation.y += preset.rySpeed + pulseIntensity * 0.015;
+        outerIco.rotation.x += 0.0012;
+        innerCore.rotation.y -= 0.01;
+        innerCore.rotation.x += 0.007;
+        ring1.rotation.z += 0.004;
+        ring2.rotation.z -= 0.0028;
+        starField.rotation.y += 0.0005;
+      }
+
+      // Pulse decay & visual response
+      if (pulseIntensity > 0.001) {
+        pulseIntensity *= 0.94;
+      } else {
+        pulseIntensity = 0;
+      }
+
+      innerCore.material.opacity = Math.min(1, 0.72 + Math.sin(t * 2.5) * 0.15 + pulseIntensity * 0.35);
+      ring1.material.opacity = Math.min(1, 0.42 + pulseIntensity * 0.45);
+      connectionLines.material.opacity = Math.min(0.85, 0.2 + pulseIntensity * 0.42);
+
+      // Node breathing
+      for (let i = 0; i < nodeMeshes.length; i++) {
+        const nm = nodeMeshes[i];
+        const b = nm.userData.baseScale + Math.sin(t * 2.2 + i) * 0.16 + pulseIntensity * 0.45;
+        nm.scale.setScalar(b);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // PRESENTATION DECK LOGIC
+    // =========================================================================
+    function renderChapterDots() {
+      const container = document.getElementById('chapterDots');
+      container.innerHTML = SLIDES_META.map((s, idx) => `
+        <button data-goto="${idx}" class="chapter-dot whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-lg font-mono text-[11px] transition-all flex items-center gap-1.5 ${
+          idx === currentSlide
+            ? 'bg-[#A3E635] text-[#09090B] font-bold shadow'
+            : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-[#09090B]/70'
+        }" aria-label="Go to slide ${s.num}: ${s.title}">
+          <span>${s.num}</span>
+          <span class="hidden sm:inline">${s.title}</span>
+        </button>
+      `).join('');
+
+      container.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => goToSlide(parseInt(btn.dataset.goto, 10)));
+      });
+    }
+
+    function renderOverviewGrid() {
+      const grid = document.getElementById('overviewGrid');
+      grid.innerHTML = SLIDES_META.map((s, idx) => `
+        <button data-overview-goto="${idx}" class="text-left p-5 rounded-xl border transition-all ${
+          idx === currentSlide
+            ? 'bg-[#A3E635]/12 border-[#A3E635] text-[#FAFAFA]'
+            : 'bg-[#09090B]/80 border-[#3F3F46] hover:border-[#A3E635]/70 text-[#D4D4D8]'
+        }">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold ${idx === currentSlide ? 'text-[#A3E635]' : 'text-[#71717A]'}">SLIDE ${s.num}</span>
+            ${idx === currentSlide ? '<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#A3E635] text-[#09090B] font-bold">CURRENT</span>' : ''}
+          </div>
+          <div class="font-display font-bold text-lg text-[#FAFAFA]">${s.title}</div>
+          <p class="text-xs text-[#A1A1AA] mt-1 leading-relaxed">${s.desc}</p>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          closeModal('overviewModal');
+          goToSlide(parseInt(btn.dataset.overviewGoto, 10));
+        });
+      });
+    }
+
+    function goToSlide(index) {
+      if (isTransitioning || index === currentSlide || index < 0 || index >= totalSlides) return;
+      isTransitioning = true;
+
+      const direction = index > currentSlide ? 'next' : 'prev';
+      const slides = document.querySelectorAll('.slide');
+      const outgoing = slides[currentSlide];
+      const incoming = slides[index];
+
+      outgoing.classList.remove('active');
+      outgoing.classList.add(direction === 'next' ? 'exit-prev' : 'exit-next');
+
+      incoming.classList.remove('exit-prev', 'exit-next');
+      incoming.classList.add('active');
+
+      currentSlide = index;
+      document.getElementById('headerSlideNum').textContent = SLIDES_META[index].num;
+      document.getElementById('headerSlideTitle').textContent = SLIDES_META[index].title;
+
+      renderChapterDots();
+      triggerPulse(0.75);
+      playTone(direction === 'next' ? 480 : 380, 0.09, 'triangle', 0.028);
+
+      // Reset autoplay bar animation if running
+      if (isAutoplaying) restartAutoplayBar();
+
+      setTimeout(() => {
+        outgoing.classList.remove('exit-prev', 'exit-next');
+        isTransitioning = false;
+      }, 520);
+    }
+
+    function nextSlide() {
+      goToSlide((currentSlide + 1) % totalSlides);
+    }
+
+    function prevSlide() {
+      goToSlide((currentSlide - 1 + totalSlides) % totalSlides);
+    }
+
+    function restartAutoplayBar() {
+      const bar = document.getElementById('autoplayBar');
+      bar.classList.remove('running');
+      void bar.offsetWidth;
+      bar.classList.add('running');
+    }
+
+    function toggleAutoplay() {
+      const btn = document.getElementById('autoplayBtn');
+      const bar = document.getElementById('autoplayBar');
+      isAutoplaying = !isAutoplaying;
+
+      if (isAutoplaying) {
+        btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5 text-[#A3E635]"></i>';
+        btn.classList.add('border-[#A3E635]');
+        restartAutoplayBar();
+        autoplayTimer = setInterval(nextSlide, 7000);
+        showToast('Auto-present started (7s/slide)');
+      } else {
+        btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i>';
+        btn.classList.remove('border-[#A3E635]');
+        bar.classList.remove('running');
+        bar.style.width = '0%';
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+        showToast('Auto-present paused');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // RAG PIPELINE EXPLORER (SLIDE 03)
+    // =========================================================================
+    function renderRagPipeline() {
+      const grid = document.getElementById('ragStageGrid');
+      grid.innerHTML = RAG_STAGES.map((st, idx) => `
+        <button data-rag-idx="${idx}" class="p-3 rounded-xl border text-left transition-all ${
+          idx === activeRagStage
+            ? 'bg-[#A3E635] text-[#09090B] border-[#A3E635] font-bold shadow-lg shadow-[#A3E635]/20'
+            : 'bg-[#18181B]/80 text-[#D4D4D8] border-[#3F3F46] hover:border-[#A3E635]/70'
+        }">
+          <div class="font-mono text-[10px] ${idx === activeRagStage ? 'text-[#09090B]/70' : 'text-[#A3E635]'}">${st.num}</div>
+          <div class="font-display font-bold text-sm mt-0.5 truncate">${st.short}</div>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeRagStage = parseInt(btn.dataset.ragIdx, 10);
+          renderRagPipeline();
+          triggerPulse(0.65);
+          playTone(360 + activeRagStage * 75, 0.08, 'sine', 0.025);
+        });
+      });
+
+      const cur = RAG_STAGES[activeRagStage];
+      document.getElementById('ragStageBadge').textContent = `STAGE ${cur.num}`;
+      document.getElementById('ragStageTag').textContent = cur.tag;
+      document.getElementById('ragStageTitle').textContent = cur.title;
+      document.getElementById('ragStageDesc').textContent = cur.desc;
+      document.getElementById('ragStageCode').textContent = cur.code;
+      document.getElementById('ragStageTools').innerHTML = cur.tools
+        .map((t) => `<span class="px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] font-mono text-[11px] text-[#A3E635]">${t}</span>`)
+        .join('');
+    }
+
+    // =========================================================================
+    // PROJECTS GRID & MODAL (SLIDE 04)
+    // =========================================================================
+    function renderProjects() {
+      const grid = document.getElementById('projectsGrid');
+      const filtered = activeFilter === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === activeFilter);
+
+      grid.innerHTML = filtered.map((p) => `
+        <article class="carbon-card tilt-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer group" data-project-id="${p.id}">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${
+                p.lang === 'Python'
+                  ? 'bg-[#A3E635]/15 text-[#A3E635] border border-[#A3E635]/40'
+                  : 'bg-[#09090B] text-[#D4D4D8] border border-[#3F3F46]'
+              }">${p.lang}</span>
+              ${p.stars > 0
+                ? `<span class="font-mono text-[11px] text-[#A3E635] inline-flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 fill-[#A3E635]"></i> ${p.stars}</span>`
+                : `<i data-lucide="arrow-up-right" class="w-4 h-4 text-[#71717A] group-hover:text-[#A3E635] transition-colors"></i>`
+              }
+            </div>
+            <h3 class="font-display font-bold text-lg text-[#FAFAFA] group-hover:text-[#A3E635] transition-colors leading-snug">
+              ${p.displayName}
+            </h3>
+            <p class="text-xs text-[#A1A1AA] mt-2 leading-relaxed line-clamp-3">
+              ${p.desc}
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-[#3F3F46]/60">
+            ${p.tags.slice(0, 3).map((t) => `<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#09090B] text-[#A1A1AA] border border-[#27272A]">${t}</span>`).join('')}
+          </div>
+        </article>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+
+      // Attach click + 3D tilt hover
+      grid.querySelectorAll('.tilt-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const proj = PROJECTS.find((p) => p.id === card.dataset.projectId);
+          if (proj) openProjectModal(proj);
+        });
+
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          card.style.transform = `perspective(700px) rotateY(${x * 9}deg) rotateX(${-y * 9}deg) translateY(-3px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = '';
+        });
+      });
+    }
+
+    function openProjectModal(proj) {
+      document.getElementById('modalLang').textContent = proj.lang;
+      document.getElementById('modalStars').innerHTML = proj.stars > 0
+        ? `<i data-lucide="star" class="w-3 h-3 text-[#A3E635] fill-[#A3E635]"></i> ${proj.stars} star`
+        : 'Public Repo';
+      document.getElementById('modalTitle').textContent = proj.displayName;
+      document.getElementById('modalDesc').textContent = proj.desc;
+      document.getElementById('modalTags').innerHTML = proj.tags
+        .map((t) => `<span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-[#09090B] border border-[#3F3F46] text-[#A3E635]">${t}</span>`)
+        .join('');
+      document.getElementById('modalLink').href = proj.url;
+
+      const modal = document.getElementById('projectModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+      triggerPulse(0.6);
+      playTone(580, 0.08, 'sine', 0.025);
+    }
+
+    function openOverviewModal() {
+      renderOverviewGrid();
+      const modal = document.getElementById('overviewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      playTone(440, 0.07, 'sine', 0.022);
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INIT
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById('brandHomeBtn').addEventListener('click', () => goToSlide(0));
+      document.getElementById('prevSlideBtn').addEventListener('click', prevSlide);
+      document.getElementById('nextSlideBtn').addEventListener('click', nextSlide);
+      document.getElementById('autoplayBtn').addEventListener('click', toggleAutoplay);
+      document.getElementById('overviewBtn').addEventListener('click', openOverviewModal);
+      document.getElementById('closeProjectModal').addEventListener('click', () => closeModal('projectModal'));
+      document.getElementById('closeOverviewModal').addEventListener('click', () => closeModal('overviewModal'));
+
+      // Close modals on backdrop click
+      ['projectModal', 'overviewModal'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+
+      // CTA goto buttons
+      document.querySelectorAll('[data-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => goToSlide(parseInt(btn.dataset.goto, 10)));
+      });
+
+      // Sound toggle
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById('soundToggleBtn');
+        btn.innerHTML = `<i data-lucide="${soundEnabled ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>`;
+        btn.classList.toggle('text-[#A3E635]', soundEnabled);
+        btn.classList.toggle('text-[#A1A1AA]', !soundEnabled);
+        if (window.lucide) lucide.createIcons();
+        if (soundEnabled) playTone(640, 0.08, 'sine', 0.03);
+        showToast(soundEnabled ? 'Presentation SFX enabled' : 'Sound muted');
+      });
+
+      // Motion toggle
+      document.getElementById('motionToggleBtn').addEventListener('click', () => {
+        motionEnabled = !motionEnabled;
+        const btn = document.getElementById('motionToggleBtn');
+        btn.classList.toggle('text-[#A3E635]', motionEnabled);
+        btn.classList.toggle('text-[#71717A]', !motionEnabled);
+        showToast(motionEnabled ? '3D motion enabled' : '3D motion paused');
+      });
+
+      // RAG Pipeline nav buttons
+      document.getElementById('ragPrevBtn').addEventListener('click', () => {
+        activeRagStage = (activeRagStage - 1 + RAG_STAGES.length) % RAG_STAGES.length;
+        renderRagPipeline();
+        triggerPulse(0.6);
+        playTone(360 + activeRagStage * 70, 0.08, 'sine', 0.024);
+      });
+      document.getElementById('ragNextBtn').addEventListener('click', () => {
+        activeRagStage = (activeRagStage + 1) % RAG_STAGES.length;
+        renderRagPipeline();
+        triggerPulse(0.6);
+        playTone(360 + activeRagStage * 70, 0.08, 'sine', 0.024);
+      });
+      document.getElementById('ragPulseBtn').addEventListener('click', () => {
+        triggerPulse(1.4);
+        playTone(720, 0.14, 'sawtooth', 0.022);
+      });
+
+      // Project filter buttons
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('pill-active'));
+          btn.classList.add('pill-active');
+          renderProjects();
+          triggerPulse(0.45);
+          playTone(520, 0.06, 'triangle', 0.02);
+        });
+      });
+
+      // Stack domain cards interactive focus
+      document.querySelectorAll('.stack-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const map = { ai: 'Data Science, ML & RAG', frontend: 'Frontend & UI/UX', backend: 'Backend & Tooling' };
+          const key = card.dataset.stack;
+          document.getElementById('stackFocusLabel').textContent = map[key] || 'All Domains';
+          document.querySelectorAll('.stack-card').forEach((c) => c.classList.remove('border-[#A3E635]'));
+          card.classList.add('border-[#A3E635]');
+          triggerPulse(1.0);
+          playTone(key === 'ai' ? 620 : key === 'frontend' ? 500 : 420, 0.09, 'sine', 0.026);
+        });
+      });
+
+      // Copy handle & Copy brief
+      document.getElementById('copyHandleBtn').addEventListener('click', () => {
+        copyToClipboard('@TheMaryamIsmail', 'Copied @TheMaryamIsmail');
+      });
+
+      document.getElementById('copyBriefBtn').addEventListener('click', () => {
+        const name = document.getElementById('briefName').value.trim() || 'there';
+        const type = document.getElementById('briefType').value;
+        const idea = document.getElementById('briefIdea').value.trim() || 'Would love to collaborate on an upcoming build.';
+        const brief = `Hi Maryam,\n\nI'm ${name}. I checked out your portfolio and GitHub (@TheMaryamIsmail) and wanted to reach out regarding a ${type} project.\n\nDetails: ${idea}\n\nLooking forward to connecting!`;
+        copyToClipboard(brief, 'Brief copied! Ready to send on LinkedIn.');
+      });
+
+      // Keyboard navigation
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+        if (e.key === 'Escape') {
+          closeModal('projectModal');
+          closeModal('overviewModal');
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key >= '1' && e.key <= '6') {
+          goToSlide(parseInt(e.key, 10) - 1);
+        }
+      });
+
+      // Debounced wheel navigation (ignores inner scroll areas unless at edge)
+      window.addEventListener('wheel', (e) => {
+        const modalOpen = !document.getElementById('projectModal').classList.contains('hidden') ||
+                          !document.getElementById('overviewModal').classList.contains('hidden');
+        if (modalOpen || wheelCooldown) return;
+
+        const scrollArea = e.target.closest('.slide-scroll-area');
+        if (scrollArea && scrollArea.scrollHeight > scrollArea.clientHeight + 4) {
+          const atBottom = scrollArea.scrollTop + scrollArea.clientHeight >= scrollArea.scrollHeight - 4;
+          const atTop = scrollArea.scrollTop <= 4;
+          if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) return;
+        }
+
+        if (Math.abs(e.deltaY) > 32) {
+          wheelCooldown = true;
+          if (e.deltaY > 0) nextSlide();
+          else prevSlide();
+          setTimeout(() => { wheelCooldown = false; }, 650);
+        }
+      }, { passive: true });
+
+      // Touch swipe navigation
+      let touchStartX = 0;
+      let touchStartY = 0;
+      window.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        const dy = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) nextSlide();
+          else prevSlide();
+        }
+      }, { passive: true });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderChapterDots();
+      renderRagPipeline();
+      renderProjects();
+      bindEvents();
+      initThreeJS();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
